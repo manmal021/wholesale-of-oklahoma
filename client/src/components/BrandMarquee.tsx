@@ -4,40 +4,55 @@ interface MarqueeItem {
   src: string;
   alt: string;
   label: string;
+  inventoryId: string;
 }
 
 // Row 1 — scrolls left
 const ROW_1: MarqueeItem[] = [
-  { src: '/products/ijoy_100k_showcase.png',      alt: 'iJOY XP100K 100,000 puffs disposable vape wholesale', label: 'iJOY 100K' },
-  { src: '/products/vozol-50k.png',               alt: 'VOZOL 50K disposable vape wholesale',         label: 'VOZOL' },
-  { src: '/products/geekbar-60k.png',             alt: 'Geek Bar 60K disposable vape wholesale',      label: 'Geek Bar 60K' },
-  { src: '/products/geekbar-25k.png',             alt: 'Geek Bar 25K disposable vape',                label: 'Geek Bar 25K' },
-  { src: '/products/geekbar-15k.png',             alt: 'Geek Bar 15K disposable vape',                label: 'Geek Bar 15K' },
-  { src: '/products/foger-30k.jpg',               alt: 'Foger 30K swappable pod system wholesale',   label: 'Foger 30K' },
-  { src: '/products/raz-25k.png',                 alt: 'RAZ 25K HD display disposable vape',         label: 'RAZ 25K' },
-  { src: '/products/raz-pod.png',                 alt: 'RAZ refillable pod system',                   label: 'RAZ Pod' },
-  { src: '/products/lostmary-mt15000.png',        alt: 'Lost Mary MT15000 disposable vape wholesale', label: 'Lost Mary' },
-  { src: '/products/oxbar-magic-maze.png',        alt: 'OXBAR Magic Maze variable wattage vape',     label: 'OXBAR' },
-  { src: '/products/raw-classic-king-size-box.png', alt: 'RAW Classic King Size rolling papers',    label: 'RAW Papers' },
+  { src: '/products/vozol-50k.png', alt: 'VOZOL 50K disposable vape wholesale', label: 'VOZOL 50K', inventoryId: 'vozol-50k' },
+  { src: '/products/geekbar-60k.png', alt: 'Geek Bar 60K disposable vape wholesale', label: 'Geek Bar 60K', inventoryId: 'geekbar-60k' },
+  { src: '/products/geekbar-25k.png', alt: 'Geek Bar 25K disposable vape', label: 'Geek Bar 25K', inventoryId: 'geekbar-25k' },
+  { src: '/products/geekbar-15k.png', alt: 'Geek Bar 15K disposable vape', label: 'Geek Bar 15K', inventoryId: 'geekbar-15k' },
+  { src: '/products/foger-30k.jpg', alt: 'Foger 30K swappable pod system wholesale', label: 'Foger 30K', inventoryId: 'foger-30k' },
+  { src: '/products/raz-25k.png', alt: 'RAZ 25K HD display disposable vape', label: 'RAZ 25K', inventoryId: 'raz-25k' },
+  { src: '/products/raz-pod.png', alt: 'RAZ refillable pod system', label: 'RAZ Pod', inventoryId: 'raz-pod' },
+  { src: '/products/raw-classic-king-size-box.png', alt: 'RAW Classic King Size rolling papers', label: 'RAW Papers', inventoryId: 'raw-classic-king-size-box' },
 ];
 
 // Row 2 — scrolls right
 const ROW_2: MarqueeItem[] = [
-  { src: '/products/thca-diamond-prerolls.png',   alt: 'THCA Diamond Prerolls wholesale',            label: 'THCA Diamond' },
-  { src: '/products/delta-live-resin-disposable-2g.png', alt: 'Delta Live Resin 2G disposable',    label: 'Delta Live Resin' },
-  { src: '/products/vaporesso-xros-4.png',        alt: 'Vaporesso XROS 4 refillable pod system',    label: 'Vaporesso XROS 4' },
-  { src: '/products/smok-novo-5.png',             alt: 'SMOK Novo 5 pod system wholesale',           label: 'SMOK Novo 5' },
-  { src: '/products/geekbar-kit.png',             alt: 'Geek Bar kit hardware wholesale',            label: 'Geek Bar Kit' },
-  { src: '/products/geekbar-pod.png',             alt: 'Geek Bar refillable pod',                    label: 'Geek Bar Pod' },
-  { src: '/products/king-palm-cones-display.png', alt: 'King Palm natural leaf cones display',       label: 'King Palm' },
-  { src: '/products/cbd-relax-gummies-1000mg.png',alt: 'CBD Relax Gummies 1000mg wholesale',         label: 'CBD Gummies' },
-  { src: '/products/eyce-silicone-beaker.png',    alt: 'Eyce silicone beaker water pipe',            label: 'Eyce Silicone' },
-  { src: '/products/coastal-clouds-60ml.png',     alt: 'Coastal Clouds 60ml e-liquid wholesale',     label: 'Coastal Clouds' },
+  { src: '/products/thca-diamond-prerolls.png', alt: 'THCA Diamond Prerolls wholesale', label: 'THCA Diamond', inventoryId: 'thca-diamond-prerolls' },
+  { src: '/products/delta-live-resin-disposable-2g.png', alt: 'Delta Live Resin 2G disposable', label: 'Delta Live Resin', inventoryId: 'delta-live-resin-disposable-2g' },
+  { src: '/products/vaporesso-xros-4.png', alt: 'Vaporesso XROS 4 refillable pod system', label: 'Vaporesso XROS 4', inventoryId: 'vaporesso-xros-4' },
+  { src: '/products/geekbar-kit.png', alt: 'Geek Bar kit hardware wholesale', label: 'Geek Bar Kit', inventoryId: 'geekbar-kit' },
+  { src: '/products/geekbar-pod.png', alt: 'Geek Bar refillable pod', label: 'Geek Bar Pod', inventoryId: 'geekbar-pod' },
+  { src: '/products/king-palm-cones-display.png', alt: 'King Palm natural leaf cones display', label: 'King Palm', inventoryId: 'king-palm-cones-display' },
+  { src: '/products/cbd-relax-gummies-1000mg.png', alt: 'CBD Relax Gummies 1000mg wholesale', label: 'CBD Gummies', inventoryId: 'cbd-relax-gummies-1000mg' },
+  { src: '/products/eyce-silicone-beaker.png', alt: 'Eyce silicone beaker water pipe', label: 'Eyce Silicone', inventoryId: 'eyce-silicone-beaker' },
+  { src: '/products/coastal-clouds-60ml.png', alt: 'Coastal Clouds 60ml e-liquid wholesale', label: 'Coastal Clouds', inventoryId: 'coastal-clouds-60ml' },
 ];
 
-function MarqueeCard({ item }: { item: MarqueeItem; key?: string }) {
+function openProduct(item: MarqueeItem) {
+  window.dispatchEvent(new CustomEvent('open-product-modal', { detail: item.inventoryId }));
+  window.history.pushState({}, '', `/products/${item.inventoryId}`);
+}
+
+function MarqueeCard({ item, duplicate }: { item: MarqueeItem; duplicate: boolean }) {
   return (
-    <div className="brand-marquee-card">
+    <div
+      className="brand-marquee-card"
+      role={duplicate ? undefined : 'button'}
+      tabIndex={duplicate ? -1 : 0}
+      aria-hidden={duplicate || undefined}
+      aria-label={duplicate ? undefined : `View specs for ${item.label}`}
+      onClick={() => openProduct(item)}
+      onKeyDown={(event) => {
+        if (!duplicate && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          openProduct(item);
+        }
+      }}
+    >
       <div className="brand-marquee-img-wrap">
         <img
           src={item.src}
@@ -48,6 +63,9 @@ function MarqueeCard({ item }: { item: MarqueeItem; key?: string }) {
           decoding="async"
           draggable={false}
         />
+        <div className="brand-marquee-specs-overlay">
+          <span>View Specs</span>
+        </div>
       </div>
       <span className="brand-marquee-label">{item.label}</span>
     </div>
@@ -69,10 +87,10 @@ function MarqueeRow({
   const style = { '--marquee-speed': `${speed}s` } as React.CSSProperties;
 
   return (
-    <div className="brand-marquee-row" aria-hidden="true">
+    <div className="brand-marquee-row">
       <div className={`brand-marquee-track ${animClass}`} style={style}>
         {doubled.map((item, i) => (
-          <MarqueeCard key={`${item.label}-${i}`} item={item} />
+          <MarqueeCard key={`${item.label}-${i}`} item={item} duplicate={i >= items.length} />
         ))}
       </div>
     </div>

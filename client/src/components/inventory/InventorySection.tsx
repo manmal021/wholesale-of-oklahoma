@@ -237,11 +237,19 @@ export const InventorySection: React.FC<InventorySectionProps> = ({
         setCurrentPage(1);
       }
     };
+    const handleOpenProduct = (event: CustomEvent<string>) => {
+      if (!event.detail) return;
+      fetchInventoryItem(event.detail)
+        .then((item) => setDetailItem(item))
+        .catch((error) => console.error(`Unable to open product ${event.detail}:`, error));
+    };
     window.addEventListener('woo-select-category', handleSelectCategory);
+    window.addEventListener('open-product-modal', handleOpenProduct as EventListener);
 
     return () => {
       window.removeEventListener('popstate', handleRoute);
       window.removeEventListener('woo-select-category', handleSelectCategory);
+      window.removeEventListener('open-product-modal', handleOpenProduct as EventListener);
     };
   }, []);
 
@@ -631,7 +639,7 @@ export const InventorySection: React.FC<InventorySectionProps> = ({
                     userRole={currentUser?.role}
                     onViewDetails={(it) => setDetailItem(it)}
                     onAddedToCart={(name, qty) => {
-                      setCartToast(`Added ${qty}x ${name} to order.`);
+                      setCartToast(`Added ${qty} ${qty === 1 ? 'unit' : 'units'} of ${name} to cart.`);
                       setTimeout(() => setCartToast(null), 3000);
                     }}
                   />
@@ -713,9 +721,14 @@ export const InventorySection: React.FC<InventorySectionProps> = ({
           item={detailItem}
           displayMode={settings.display_mode}
           userRole={currentUser?.role}
-          onClose={() => setDetailItem(null)}
+          onClose={() => {
+            setDetailItem(null);
+            if (window.location.pathname.startsWith('/products/')) {
+              window.history.replaceState({}, '', '/#catalog');
+            }
+          }}
           onAddedToCart={(name, qty) => {
-            setCartToast(`Added ${qty}x ${name} to order.`);
+            setCartToast(`Added ${qty} ${qty === 1 ? 'unit' : 'units'} of ${name} to cart.`);
             setTimeout(() => setCartToast(null), 3000);
           }}
         />

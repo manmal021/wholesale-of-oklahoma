@@ -445,7 +445,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       {added ? (
                         <>
                           <Check className="w-4 h-4 text-white" />
-                          Added {qty} Units to Order Draft!
+                          Added {qty} {qty === 1 ? 'unit' : 'units'} to cart
                         </>
                       ) : (
                         <>

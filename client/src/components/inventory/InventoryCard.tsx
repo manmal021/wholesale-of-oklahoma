@@ -303,7 +303,7 @@ export const InventoryCard: React.FC<InventoryCardProps> = ({
                   }}
                 >
                   {added ? (
-                    <><Check className="w-3.5 h-3.5" /> Added {selectedQty}!</>
+                    <><Check className="w-3.5 h-3.5" /> Added {selectedQty} {selectedQty === 1 ? 'unit' : 'units'}</>
                   ) : (
                     <><ShoppingBag className="w-3.5 h-3.5" /> Add to Cart</>
                   )}

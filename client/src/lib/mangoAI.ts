@@ -214,7 +214,7 @@ export function addToOrderDirect(
 
   return {
     success: true,
-    message: `Added ${finalQty}x ${product.name}${flavor ? ` (${flavor})` : ''} to your draft order.`,
+    message: `Added ${finalQty} ${finalQty === 1 ? 'unit' : 'units'} of ${product.name}${flavor ? ` (${flavor})` : ''} to your cart.`,
   };
 }
 
