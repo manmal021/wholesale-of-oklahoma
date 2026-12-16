@@ -102,11 +102,13 @@ class EmailService {
     const smtpHost = process.env.SMTP_HOST || process.env.EMAIL_HOST;
     const smtpUser = process.env.SMTP_USER || process.env.EMAIL_USER || process.env.GMAIL_USER;
     const smtpPass = process.env.SMTP_PASS || process.env.EMAIL_PASS || process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_PASSWORD;
+    const useExternalProvider =
+      process.env.WOO_TEST_MODE !== 'true' && process.env.NODE_ENV !== 'test';
 
     const attachmentNames = options.attachments?.map((a) => a.filename);
 
     // 1. Send via official Resend SDK if key is present
-    if (resendApiKey && resendApiKey.startsWith('re_')) {
+    if (useExternalProvider && resendApiKey && resendApiKey.startsWith('re_')) {
       try {
         console.log(`[EmailService] 📤 Dispatching email to ${options.to} via Resend SDK...`);
         const resend = new Resend(resendApiKey);
@@ -187,7 +189,7 @@ class EmailService {
     }
 
     // 2. Send via SendGrid REST API if key is present
-    if (sendgridApiKey && sendgridApiKey.startsWith('SG.')) {
+    if (useExternalProvider && sendgridApiKey && sendgridApiKey.startsWith('SG.')) {
       try {
         console.log(`[EmailService] 📤 Dispatching email to ${options.to} via SendGrid...`);
         const fromEmailMatch = fromAddress.match(/<([^>]+)>/) || [null, fromAddress];
@@ -264,7 +266,7 @@ class EmailService {
     }
 
     // 3. Send via SMTP / Gmail App Password if configured
-    if (smtpHost || (smtpUser && smtpPass)) {
+    if (useExternalProvider && (smtpHost || (smtpUser && smtpPass))) {
       try {
         console.log(`[EmailService] 📤 Dispatching email to ${options.to} via SMTP...`);
         let transporter: any;

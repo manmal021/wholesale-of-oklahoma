@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import express from 'express';
-import { apiApp } from '../../server/src/routes/apiRouter.js';
-import { databaseStore } from '../../server/src/repositories/databaseStore.js';
-import { authStore, type UserRecord } from '../../server/src/services/authStore.js';
+import { apiApp } from '../../backend/src/routes/apiRouter.js';
+import { databaseStore } from '../../backend/src/repositories/databaseStore.js';
+import { authStore, type UserRecord } from '../../backend/src/services/authStore.js';
 
 let server: http.Server;
 let baseUrl: string;

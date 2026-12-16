@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_FULFILLMENT_CONFIG, DEFAULT_TAX_SETTINGS, type DatabaseState, type WholesaleApplicationRecord } from '../../server/src/repositories/databaseStore.js';
-import { persistRelationalDiff } from '../../server/src/repositories/relationalPersistence.js';
+import { DEFAULT_FULFILLMENT_CONFIG, DEFAULT_TAX_SETTINGS, type DatabaseState, type WholesaleApplicationRecord } from '../../backend/src/repositories/databaseStore.js';
+import { persistRelationalDiff } from '../../backend/src/repositories/relationalPersistence.js';
 
 const blankState = (): DatabaseState => ({
   applications: [], customers: [], users: [], tokens: [], auditLogs: [], orders: [],

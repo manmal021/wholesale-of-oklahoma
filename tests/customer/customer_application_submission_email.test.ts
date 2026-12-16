@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { PDFDocument } from 'pdf-lib';
-import { apiApp } from '../../server/src/routes/apiRouter.js';
-import { databaseStore } from '../../server/src/repositories/databaseStore.js';
-import { documentStore } from '../../server/src/services/documentStore.js';
-import { authStore } from '../../server/src/services/authStore.js';
-import { emailService } from '../../server/src/services/emailService.js';
+import { apiApp } from '../../backend/src/routes/apiRouter.js';
+import { databaseStore } from '../../backend/src/repositories/databaseStore.js';
+import { documentStore } from '../../backend/src/services/documentStore.js';
+import { authStore } from '../../backend/src/services/authStore.js';
+import { emailService } from '../../backend/src/services/emailService.js';
 
 let server: http.Server;
 let baseUrl: string;
@@ -59,6 +59,26 @@ function getOutboxEntries(): any[] {
       }
     })
     .filter(Boolean);
+}
+
+async function resendWithSuccessfulTestDelivery(applicationId: string): Promise<Response> {
+  const originalSender = emailService.sendAdminNewApplicationNotification;
+  emailService.sendAdminNewApplicationNotification = async (app) => ({
+    success: true,
+    messageId: 'test-message-id',
+    recipient: TEST_ADMIN_EMAIL,
+    subject: `New Customer Application - ${app.businessName} - ${app.id}`,
+    provider: 'test',
+  });
+
+  try {
+    return await fetch(`${baseUrl}/api/admin/applications/${applicationId}/resend-email`, {
+      method: 'POST',
+      headers: { 'x-admin-key': TEST_ADMIN_KEY },
+    });
+  } finally {
+    emailService.sendAdminNewApplicationNotification = originalSender;
+  }
 }
 
 test('Customer Application Submission Flow: Complete End-to-End Audit & Verification', async () => {
@@ -290,10 +310,7 @@ test('Customer Application Submission Flow: Complete End-to-End Audit & Verifica
   assert.equal((await databaseStore.getApplication(applicationId))?.status, 'NEEDS_INFORMATION');
 
   // Re-send Email Notification via Admin Portal
-  const resendRes = await fetch(`${baseUrl}/api/admin/applications/${applicationId}/resend-email`, {
-    method: 'POST',
-    headers: { 'x-admin-key': TEST_ADMIN_KEY },
-  });
+  const resendRes = await resendWithSuccessfulTestDelivery(applicationId);
   assert.equal(resendRes.status, 200);
   const resendData = await resendRes.json();
   assert.equal(resendData.success, true);
@@ -384,10 +401,7 @@ test('Email Failure Handling: Database submission succeeds and is preserved if e
     // Admin can resend once email provider is restored
     emailService.sendAdminNewApplicationNotification = originalSender;
 
-    const resendRes = await fetch(`${baseUrl}/api/admin/applications/${app.id}/resend-email`, {
-      method: 'POST',
-      headers: { 'x-admin-key': TEST_ADMIN_KEY },
-    });
+    const resendRes = await resendWithSuccessfulTestDelivery(app.id);
     assert.equal(resendRes.status, 200);
     const resendData = await resendRes.json();
     assert.equal(resendData.success, true);

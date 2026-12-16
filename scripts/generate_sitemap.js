@@ -80,6 +80,6 @@ ids.forEach(id => {
 
 xml += '</urlset>\n';
 
-const outPath = path.join(rootDir, 'client/public/sitemap.xml');
+const outPath = path.join(rootDir, 'frontend/public/sitemap.xml');
 fs.writeFileSync(outPath, xml, 'utf8');
 console.log(`Successfully generated ${outPath} with ${1 + sections.length + categories.length + brands.length + ids.length} URLs.`);

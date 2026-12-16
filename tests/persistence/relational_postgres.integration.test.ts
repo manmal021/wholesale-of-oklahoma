@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { postgresPool } from '../../server/src/repositories/postgres.js';
-import { loadRelationalState, persistRelationalDiff } from '../../server/src/repositories/relationalPersistence.js';
+import { postgresPool } from '../../backend/src/repositories/postgres.js';
+import { loadRelationalState, persistRelationalDiff } from '../../backend/src/repositories/relationalPersistence.js';
 
 test.after(async () => {
   await postgresPool?.end();

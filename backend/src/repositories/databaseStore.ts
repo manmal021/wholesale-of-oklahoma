@@ -2406,6 +2406,16 @@ class DatabaseStore {
     return this.productAdminOverrides.get(idOrSku);
   }
 
+  public removeProductAdminOverride(idOrSku: string): boolean {
+    const existing = this.productAdminOverrides.get(idOrSku);
+    if (!existing) return false;
+
+    this.productAdminOverrides.delete(existing.productId);
+    if (existing.sku) this.productAdminOverrides.delete(existing.sku);
+    this.persistToDisk();
+    return true;
+  }
+
   public deductProductAdminStock(
     lineItems: Array<{ productId: string; sku?: string; quantity: number }>
   ): void {

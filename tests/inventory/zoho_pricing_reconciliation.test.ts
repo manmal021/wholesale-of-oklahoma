@@ -21,9 +21,9 @@ import {
   reconcileWebsitePrices,
   validateImageUpdatePayload,
   type RawZohoItemLike,
-} from '../../server/src/services/priceReconciliation.js';
-import { InventoryStore } from '../../server/src/services/inventoryStore.js';
-import { productImageRegistry } from '../../server/src/services/productImageRegistry.js';
+} from '../../backend/src/services/priceReconciliation.js';
+import { InventoryStore } from '../../backend/src/services/inventoryStore.js';
+import { productImageRegistry } from '../../backend/src/services/productImageRegistry.js';
 import type { InventoryItem } from '../../shared/src/types/inventory.js';
 
 function createTestItem(data: Partial<InventoryItem> & { sku: string; name: string }): InventoryItem {

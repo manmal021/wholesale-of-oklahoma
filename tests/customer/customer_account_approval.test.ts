@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { apiApp } from '../../server/src/routes/apiRouter.js';
-import { databaseStore } from '../../server/src/repositories/databaseStore.js';
-import { authStore } from '../../server/src/services/authStore.js';
+import { apiApp } from '../../backend/src/routes/apiRouter.js';
+import { databaseStore } from '../../backend/src/repositories/databaseStore.js';
+import { authStore } from '../../backend/src/services/authStore.js';
 
 let server: http.Server;
 let baseUrl: string;
@@ -826,8 +826,20 @@ test('Admin Setup & Invite: Request activation dispatches setup link and admin c
 // ---------------------------------------------------------------------------
 // 13. Product Availability Overrides (4-state management)
 // ---------------------------------------------------------------------------
-test('Product Availability: Admin can toggle Available, Low Stock, Temporarily Unavailable, Out of Stock', async () => {
+test('Product Availability: Admin can toggle Available, Low Stock, Temporarily Unavailable, Out of Stock', async (t) => {
   const testProdId = 'geekbar-15k';
+  databaseStore.removeProductAdminOverride(testProdId);
+  t.after(() => databaseStore.removeProductAdminOverride(testProdId));
+
+  const stockRes = await fetch(`${baseUrl}/api/inventory/admin/products/${testProdId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminToken}`,
+    },
+    body: JSON.stringify({ localStockQuantity: 3, wholesalePrice: 12, retailPrice: 24.99 }),
+  });
+  assert.equal(stockRes.status, 200);
 
   // 1. Mark Temporarily Unavailable
   const unavailRes = await fetch(`${baseUrl}/api/admin/products/${testProdId}/temporary-override`, {

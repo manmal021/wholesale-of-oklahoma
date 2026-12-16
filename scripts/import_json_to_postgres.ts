@@ -2,9 +2,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { persistRelationalDiff } from '../server/src/repositories/relationalPersistence.js';
-import type { DatabaseState } from '../server/src/repositories/databaseStore.js';
-import { requirePostgresPool } from '../server/src/repositories/postgres.js';
+import { persistRelationalDiff } from '../backend/src/repositories/relationalPersistence.js';
+import type { DatabaseState } from '../backend/src/repositories/databaseStore.js';
+import { requirePostgresPool } from '../backend/src/repositories/postgres.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const storageDir = process.env.WOO_STORAGE_DIR ? path.resolve(process.env.WOO_STORAGE_DIR) : path.join(root, 'storage');

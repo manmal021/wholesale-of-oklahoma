@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 const storagePath = path.resolve('storage', `.document-store-test-${process.pid}-${crypto.randomBytes(4).toString('hex')}`);
 process.env.WOO_STORAGE_DIR = storagePath;
 
-const { documentStore } = await import('../../server/src/services/documentStore.js');
+const { documentStore } = await import('../../backend/src/services/documentStore.js');
 
 test('local document blobs use private files and metadata lookup without a JSON index', async () => {
   const contents = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF');

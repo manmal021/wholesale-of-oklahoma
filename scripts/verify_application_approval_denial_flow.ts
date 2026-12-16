@@ -1,5 +1,5 @@
-import { databaseStore } from '../server/src/repositories/databaseStore';
-import { authStore } from '../server/src/services/authStore';
+import { databaseStore } from '../backend/src/repositories/databaseStore';
+import { authStore } from '../backend/src/services/authStore';
 
 const BASE_URL = 'http://localhost:3000';
 

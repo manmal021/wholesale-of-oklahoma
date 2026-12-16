@@ -2,7 +2,7 @@
  * server.ts  — Production Express server for Wholesale of Oklahoma
  *
  * Responsibilities:
- *  1. Serve the built Vite React frontend from client/dist
+ *  1. Serve the built Vite React frontend from frontend/dist
  *  2. Expose the /api/* routes (inventory, OAuth callback, webhooks, orders)
  *  3. Start the Zoho token auto-refresh background loop on startup
  *
@@ -116,7 +116,7 @@ app.use(apiRouter);
 
 // ── Static Frontend ─────────────────────────────────────────────────────────
 app.use(
-  express.static(path.join(__dirname, '../../client/dist'), {
+  express.static(path.join(__dirname, '../../frontend/dist'), {
     maxAge: 0,
     setHeaders: (res, filePath) => {
       // Fingerprinted assets in /assets/ get 1-year immutable cache
@@ -137,7 +137,7 @@ app.get('*', (req, res) => {
     return res.status(404).json({ error: 'API route not found' });
   }
 
-  const indexPath = path.join(__dirname, '../../client/dist', 'index.html');
+  const indexPath = path.join(__dirname, '../../frontend/dist', 'index.html');
   if (!fs.existsSync(indexPath)) {
     return res.status(404).send('Application build not found. Run npm run build.');
   }

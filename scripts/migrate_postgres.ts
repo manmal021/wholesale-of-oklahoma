@@ -1,10 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { postgresPool } from '../server/src/repositories/postgres.js';
+import { postgresPool } from '../backend/src/repositories/postgres.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const migrationsDir = path.join(root, 'server', 'migrations');
+const migrationsDir = path.join(root, 'backend', 'migrations');
 
 try {
   if (!postgresPool) throw new Error('DATABASE_URL is required for PostgreSQL migrations.');

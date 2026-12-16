@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { apiApp } from '../../server/src/routes/apiRouter.js';
-import { databaseStore } from '../../server/src/repositories/databaseStore.js';
-import { authStore } from '../../server/src/services/authStore.js';
-import { emailService } from '../../server/src/services/emailService.js';
-import { inventoryStore } from '../../server/src/services/inventoryStore.js';
+import { apiApp } from '../../backend/src/routes/apiRouter.js';
+import { databaseStore } from '../../backend/src/repositories/databaseStore.js';
+import { authStore } from '../../backend/src/services/authStore.js';
+import { emailService } from '../../backend/src/services/emailService.js';
+import { inventoryStore } from '../../backend/src/services/inventoryStore.js';
 
 let server: http.Server;
 let baseUrl: string;

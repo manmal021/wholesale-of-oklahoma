@@ -1,4 +1,4 @@
-import { checkPostgresConnection, postgresPool } from '../server/src/repositories/postgres.js';
+import { checkPostgresConnection, postgresPool } from '../backend/src/repositories/postgres.js';
 
 try {
   if (!postgresPool) throw new Error('DATABASE_URL is required to check PostgreSQL.');

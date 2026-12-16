@@ -3,7 +3,6 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig, type Plugin } from 'vite';
-import { apiRouter } from '../server/src/routes/apiRouter';
 
 function apiServerPlugin(): Plugin {
   return {
@@ -11,7 +10,10 @@ function apiServerPlugin(): Plugin {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         if (req.url && (req.url.startsWith('/api/') || req.url === '/api')) {
-          return apiRouter(req as any, res as any, next);
+          import('../backend/src/routes/apiRouter')
+            .then(({ apiRouter }) => apiRouter(req as any, res as any, next))
+            .catch(next);
+          return;
         }
         next();
       });

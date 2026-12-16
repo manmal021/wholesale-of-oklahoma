@@ -3,13 +3,15 @@
 
 ## Project layout
 
-- `client/` contains the React/Vite storefront and static assets.
-- `server/` contains the Express app, API routes, services, and repositories.
+- `frontend/` contains the React/Vite storefront and static assets.
+- `backend/` contains the Express app, API routes, services, repositories, and database migrations.
 - `shared/` contains types and catalog data used by both applications.
 - `api/index.ts` is the Vercel serverless adapter; it forwards API requests to the Express app.
 - `scripts/`, `tests/`, `data/`, and `storage/` remain at the repository root for existing tooling and runtime data paths.
 
-The root `package.json` manages the client, server, and shared workspaces. Run `npm run dev`, `npm run build`, `npm start`, `npm run lint`, and `npm test` from the repository root.
+The root `package.json` manages the frontend, backend, and shared workspaces. Run `npm run dev`, `npm run build`, `npm start`, `npm run lint`, and `npm test` from the repository root.
+
+For AWS deployment, build the frontend from the repository root with `npm run build` and publish `frontend/dist` through Amplify. Deploy the Express app from the repository root using the root workspace dependencies; its entry point is `backend/src/app.ts`. Configure the RDS PostgreSQL connection and other secrets as backend environment variables, not in the frontend.
 
 ## Persistence
 
