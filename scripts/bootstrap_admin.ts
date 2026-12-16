@@ -17,9 +17,9 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
-import { authStore } from '../server/src/services/authStore.js';
-import { databaseStore } from '../server/src/repositories/databaseStore.js';
-import { ADMIN_EMAIL } from '../server/src/services/emailService.js';
+import { authStore } from '../backend/src/services/authStore.js';
+import { databaseStore } from '../backend/src/repositories/databaseStore.js';
+import { ADMIN_EMAIL } from '../backend/src/services/emailService.js';
 
 async function bootstrap() {
   const targetEmail = (process.argv[2] || process.env.ADMIN_NOTIFICATION_EMAIL || ADMIN_EMAIL).trim().toLowerCase();
@@ -30,7 +30,7 @@ async function bootstrap() {
   console.log(`  Target Admin Email : ${targetEmail}`);
 
   // 1. Ensure user record exists with admin role
-  const { user } = authStore.ensureInitialAdmin(targetEmail);
+  const { user } = await authStore.ensureInitialAdmin(targetEmail);
   console.log(`  User ID            : ${user.id}`);
   console.log(`  Authorization Role : ${user.role.toUpperCase()}`);
 
@@ -38,7 +38,7 @@ async function bootstrap() {
   const { token, activationUrl } = await authStore.createAdminActivationToken(targetEmail);
 
   // 3. Log audit event
-  databaseStore.addAuditLog({
+  await databaseStore.addAuditLog({
     event: 'ADMIN_ACTIVATION_REQUESTED' as any,
     targetEmail,
     adminId: 'cli_bootstrap',

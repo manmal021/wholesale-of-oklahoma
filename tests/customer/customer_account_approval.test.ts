@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { apiApp } from '../../server/src/routes/apiRouter.js';
-import { databaseStore } from '../../server/src/repositories/databaseStore.js';
-import { authStore } from '../../server/src/services/authStore.js';
+import { apiApp } from '../../backend/src/routes/apiRouter.js';
+import { databaseStore } from '../../backend/src/repositories/databaseStore.js';
+import { authStore } from '../../backend/src/services/authStore.js';
 
 let server: http.Server;
 let baseUrl: string;
@@ -19,10 +19,10 @@ test.before(async () => {
   process.env.ADMIN_NOTIFICATION_EMAIL = TEST_ADMIN_EMAIL;
 
   // Clean test admin state to ensure deterministic initial bootstrap
-  authStore.deleteUser(TEST_ADMIN_EMAIL);
-  authStore.ensureInitialAdmin(TEST_ADMIN_EMAIL);
-  databaseStore.seedDemoAccounts();
-  authStore.seedRetailerTestAccount();
+  await authStore.deleteUser(TEST_ADMIN_EMAIL);
+  await authStore.ensureInitialAdmin(TEST_ADMIN_EMAIL);
+  await databaseStore.seedDemoAccounts();
+  await authStore.seedRetailerTestAccount();
 
   await new Promise<void>((resolve) => {
     server = http.createServer(apiApp);
@@ -35,7 +35,7 @@ test.before(async () => {
 });
 
 test.after(async () => {
-  databaseStore.purgeAllCustomerData();
+  await databaseStore.purgeAllCustomerData();
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
@@ -56,10 +56,10 @@ function getOutboxEntries(): any[] {
 // 1. Initial Admin Account Provisioning & Setup Token
 // ---------------------------------------------------------------------------
 test('Admin Setup: noreplyfromwholesaleofoklahoma@gmail.com provisioned without hardcoded password and receives activation token', async () => {
-  const adminUser = authStore.getUser(TEST_ADMIN_EMAIL);
+  const adminUser = await authStore.getUser(TEST_ADMIN_EMAIL);
   assert.ok(adminUser, 'Admin user must exist in authStore');
   assert.equal(adminUser.role, 'admin', 'Admin role must be admin');
-  assert.equal(authStore.hasPasswordSet(TEST_ADMIN_EMAIL), false, 'Must not have default or hardcoded password set');
+  assert.equal(await authStore.hasPasswordSet(TEST_ADMIN_EMAIL), false, 'Must not have default or hardcoded password set');
 
   // Verify setup invite email in outbox (latest)
   const outbox = getOutboxEntries();
@@ -168,7 +168,7 @@ test('Customer Application: Valid submission creates PENDING record, sends admin
   testAppId = data.applicationId;
 
   // Check database persistence
-  const savedApp = databaseStore.getApplication(testAppId);
+  const savedApp = await databaseStore.getApplication(testAppId);
   assert.ok(savedApp, 'Application must be stored in database');
   assert.equal(savedApp.status, 'PENDING');
   assert.equal(savedApp.businessName, 'Thunder OK Vapes LLC');
@@ -527,9 +527,9 @@ test('Admin Approval: Admin logs in, reviews application, and approves account',
   assert.ok(approveData.customer, 'Customer record created');
 
   // Verify status updated in database
-  const updatedApp = databaseStore.getApplication(testAppId);
+  const updatedApp = await databaseStore.getApplication(testAppId);
   assert.equal(updatedApp?.status, 'APPROVED');
-  const cust = databaseStore.getCustomerByEmail(testApplicantEmail);
+  const cust = await databaseStore.getCustomerByEmail(testApplicantEmail);
   assert.ok(cust, 'Customer record must exist in database');
   assert.equal(cust.status, 'APPROVED');
 
@@ -571,7 +571,7 @@ test('Customer Activation: Customer verifies token, creates password, and token 
   assert.equal(reuseRes.status, 400);
 
   // Verify customer record marked activated in database
-  const cust = databaseStore.getCustomerByEmail(testApplicantEmail);
+  const cust = await databaseStore.getCustomerByEmail(testApplicantEmail);
   assert.ok(cust?.activatedAt, 'Customer must have activatedAt timestamp');
 });
 
@@ -611,7 +611,7 @@ test('Authorized Shopping: Newly activated customer logs in and views live whole
 // 8. Account Suspension & Reactivation
 // ---------------------------------------------------------------------------
 test('Account Suspension: Admin suspends account -> customer login blocked & session invalidated', async () => {
-  const cust = databaseStore.getCustomerByEmail(testApplicantEmail);
+  const cust = await databaseStore.getCustomerByEmail(testApplicantEmail);
   assert.ok(cust);
 
   // Admin suspends customer
@@ -826,8 +826,20 @@ test('Admin Setup & Invite: Request activation dispatches setup link and admin c
 // ---------------------------------------------------------------------------
 // 13. Product Availability Overrides (4-state management)
 // ---------------------------------------------------------------------------
-test('Product Availability: Admin can toggle Available, Low Stock, Temporarily Unavailable, Out of Stock', async () => {
+test('Product Availability: Admin can toggle Available, Low Stock, Temporarily Unavailable, Out of Stock', async (t) => {
   const testProdId = 'geekbar-15k';
+  databaseStore.removeProductAdminOverride(testProdId);
+  t.after(() => databaseStore.removeProductAdminOverride(testProdId));
+
+  const stockRes = await fetch(`${baseUrl}/api/inventory/admin/products/${testProdId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminToken}`,
+    },
+    body: JSON.stringify({ localStockQuantity: 3, wholesalePrice: 12, retailPrice: 24.99 }),
+  });
+  assert.equal(stockRes.status, 200);
 
   // 1. Mark Temporarily Unavailable
   const unavailRes = await fetch(`${baseUrl}/api/admin/products/${testProdId}/temporary-override`, {
