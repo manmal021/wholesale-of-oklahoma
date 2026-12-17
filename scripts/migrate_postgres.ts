@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const migrationsDir = path.join(root, 'backend', 'migrations');
 
 try {
-  if (!postgresPool) throw new Error('DATABASE_URL is required for PostgreSQL migrations.');
+  if (!postgresPool) throw new Error('PostgreSQL connection settings are required for migrations.');
 
   await postgresPool.query(`
     CREATE TABLE IF NOT EXISTS woo_schema_migrations (

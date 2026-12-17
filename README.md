@@ -34,9 +34,27 @@ The hooks restore nginx configuration on application and configuration deploymen
 
 After deployment, check the Beanstalk deployment logs and verify `https://staging-api.wholesaleofoklahoma.com/` and the HTTP-to-HTTPS redirect. On the instance, `systemctl status woo-staging-https.timer certbot-renew.timer` and `journalctl -u woo-staging-https.service -n 100 --no-pager` help diagnose issuance; `sudo certbot renew --dry-run --run-deploy-hooks` tests renewal. Verify again after a configuration deployment and a planned instance replacement before relying on this setup. A failed deployment can leave the setup timer stopped; resolve the deployment failure and redeploy.
 
+#### Staging RDS and manual migrations
+
+The staging instance connects to private RDS using TLS with server hostname and CA verification. Include `certs/global-bundle.pem` in the source bundle and use the actual RDS endpoint, not an IP address or DNS alias. The RDS security group must allow port 5432 from the Beanstalk instance's security group.
+
+Configure these Beanstalk runtime environment variables:
+
+- `WOO_RDS_HOST`: the RDS instance endpoint.
+- `WOO_RDS_DATABASE`: `wholesale_staging`.
+- `WOO_RDS_PORT`: `5432` (optional).
+- `WOO_RDS_USERNAME`: the dedicated application database login, configured as plain text.
+- `WOO_RDS_PASSWORD`: reference a Systems Manager Parameter Store **SecureString** using the Beanstalk **SSM Parameter Store** source. The EC2 instance role needs `ssm:GetParameter` for that parameter and, for a customer-managed KMS key, `kms:Decrypt`.
+
+Do not grant the application access to the RDS-managed master secret. Setting any `WOO_RDS_*` variable selects RDS mode and requires the host, database, username, and password, even if `DATABASE_URL` or Vercel `PGHOST` is also present. `WOO_RDS_CA_FILE` optionally overrides the bundled CA file; certificate verification cannot be disabled in RDS mode. Beanstalk retrieves secret values during bootstrapping; after changing the application password in both PostgreSQL and Parameter Store, refresh the environment as described in the [AWS documentation](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/AWSHowTo.secrets.env-vars.html#AWSHowTo.secrets.rotating-secrets).
+
+Run migrations **manually**, before starting a new backend version, from a private-network host with this source bundle and production npm dependencies. Use a separate migration/owner credential with schema-change privileges; never put it in the application's environment or source bundle. Supply `WOO_RDS_*` settings to that process securely, run `npm run db:check` and `npm run db:migrate`, and then remove its temporary credentials. Migrations are tracked in `woo_schema_migrations` and are not run automatically during deployment. Back up existing data and stop the backend before schema changes; migration `003` transforms and removes legacy columns.
+
+Give the app login `CONNECT` on the database, `USAGE` on the schema, and the required `SELECT`, `INSERT`, `UPDATE`, and `DELETE` table privileges, plus sequence privileges where needed. Set default privileges for the role that creates future migration objects. Do not grant the app schema creation privileges or write access to `woo_schema_migrations`; review existing `PUBLIC` privileges, which can differ by PostgreSQL version. Confirm privileges on the actual database before deployment.
+
 ## Persistence
 
-PostgreSQL is the runtime source of truth for applications, customers, users, orders, inventory overrides, settings, security tokens, document metadata, and audit logs. Business records are held in typed relational columns and child tables; runtime writes update only changed records and never rewrite the whole database. The server requires `DATABASE_URL`; it will not silently fall back to JSON files.
+PostgreSQL is the runtime source of truth for applications, customers, users, orders, inventory overrides, settings, security tokens, document metadata, and audit logs. Business records are held in typed relational columns and child tables; runtime writes update only changed records and never rewrite the whole database. The server requires a PostgreSQL connection configuration; it will not silently fall back to JSON files.
 
 1. Copy `.env.example` to `.env`.
 2. Start local PostgreSQL with `docker compose up -d postgres`.

@@ -2826,7 +2826,7 @@ function createDatabaseStoreProxy(store: DatabaseStore): DatabaseStoreApi {
 }
 
 if (!postgresPool && process.env.NODE_ENV !== 'test' && process.env.WOO_TEST_MODE !== 'true') {
-  throw new Error('DATABASE_URL is required. Set it and run `npm run db:migrate` before starting the server.');
+  throw new Error('PostgreSQL connection settings are required. Configure them and run `npm run db:migrate` before starting the server.');
 }
 
 const databaseStoreInstance = new DatabaseStore();

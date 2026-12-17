@@ -14,6 +14,42 @@ function createPostgresPool(): Pool | null {
 
   if (process.env.NODE_ENV === 'test') return null;
 
+  const rdsSettings = [
+    process.env.WOO_RDS_HOST,
+    process.env.WOO_RDS_DATABASE,
+    process.env.WOO_RDS_USERNAME,
+    process.env.WOO_RDS_PASSWORD,
+    process.env.WOO_RDS_PORT,
+    process.env.WOO_RDS_CA_FILE,
+  ];
+  if (rdsSettings.some((value) => value !== undefined)) {
+    const host = process.env.WOO_RDS_HOST;
+    const database = process.env.WOO_RDS_DATABASE;
+    const user = process.env.WOO_RDS_USERNAME;
+    const password = process.env.WOO_RDS_PASSWORD;
+    if (!host?.trim() || !database?.trim() || !user?.trim() || !password) {
+      throw new Error('WOO_RDS_HOST, WOO_RDS_DATABASE, WOO_RDS_USERNAME, and WOO_RDS_PASSWORD are all required for RDS.');
+    }
+
+    const port = Number(process.env.WOO_RDS_PORT ?? '5432');
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error('WOO_RDS_PORT must be an integer between 1 and 65535.');
+    }
+
+    const caPath = process.env.WOO_RDS_CA_FILE ?? new URL('../../../certs/global-bundle.pem', import.meta.url);
+    return new Pool({
+      host,
+      port,
+      database,
+      user,
+      password,
+      ssl: { ca: fs.readFileSync(caPath), rejectUnauthorized: true },
+      max: Number(process.env.PG_POOL_MAX || 10),
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 5_000,
+    });
+  }
+
   if (process.env.PGHOST) {
     const region = process.env.AWS_REGION;
     const roleArn = process.env.AWS_ROLE_ARN;
@@ -68,7 +104,7 @@ export const postgresPool = createPostgresPool();
 
 export function requirePostgresPool(): Pool {
   if (!postgresPool) {
-    throw new Error('DATABASE_URL or Vercel Aurora environment variables are required for PostgreSQL operations.');
+    throw new Error('DATABASE_URL, WOO_RDS_* settings, or Vercel Aurora environment variables are required for PostgreSQL operations.');
   }
   return postgresPool;
 }

@@ -1,7 +1,7 @@
 import { checkPostgresConnection, postgresPool } from '../backend/src/repositories/postgres.js';
 
 try {
-  if (!postgresPool) throw new Error('DATABASE_URL is required to check PostgreSQL.');
+  if (!postgresPool) throw new Error('PostgreSQL connection settings are required.');
   await checkPostgresConnection();
   console.log('[PostgreSQL] Connection successful.');
 } catch (error) {
