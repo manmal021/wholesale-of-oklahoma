@@ -19,6 +19,14 @@ Use the Node.js platform and deploy a source bundle with the repository root `pa
 
 The application still requires staging-specific secrets, private RDS connectivity and migrations, S3 permissions, and frontend-to-API routing before it is ready to deploy. A green Beanstalk sample application does not verify these integrations.
 
+#### API documentation
+
+The backend serves Swagger UI at `/api/docs/` and its OpenAPI document at `/api/openapi.json`. Both are publicly accessible in every environment. The documented `/api` paths include route aliases; some request and response schemas are generic, so consult the route implementation for complete details.
+
+Use the **Authorize** button for an admin key or session token when needed. A logged-in browser also sends its session cookie. The documentation does not bypass API authorization. **Try it out sends real requests**, including destructive administrative actions, to the current environment.
+
+The OpenAPI definitions are maintained in `backend/src/routes/openapi.ts`; update them when routes change. The route coverage test checks for missing or stale paths and authentication middleware.
+
 #### Single-instance staging HTTPS
 
 The `.platform/` hooks provide opt-in nginx and Let's Encrypt configuration for `staging-api.wholesaleofoklahoma.com` on the Node.js Amazon Linux 2023 platform. They do not configure HTTPS for production or load-balanced environments. Include the hidden `.platform/` directory in the root of the Beanstalk source bundle.

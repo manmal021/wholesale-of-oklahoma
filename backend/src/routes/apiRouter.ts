@@ -25,6 +25,8 @@
 import 'express-async-errors';
 import express, { type Request, type Response } from 'express';
 import crypto from 'crypto';
+import swaggerUi from 'swagger-ui-express';
+import { openapi } from './openapi.js';
 import {
   buildAuthorizationUrl,
   exchangeCodeForTokens,
@@ -62,6 +64,15 @@ import { applicationPdfService } from '../services/applicationPdfService.js';
 
 export const apiApp = express();
 apiApp.use(express.json({ limit: '15mb' }));
+apiApp.get(['/openapi.json', '/api/openapi.json'], (_req, res) => res.json(openapi));
+apiApp.get(['/docs', '/api/docs'], (req, res, next) => {
+  if (req.path.endsWith('/')) return next();
+  return res.redirect('/api/docs/');
+});
+apiApp.use(['/docs', '/api/docs'], swaggerUi.serve, swaggerUi.setup(undefined, {
+  customSiteTitle: 'Wholesale of Oklahoma API',
+  swaggerOptions: { url: '/api/openapi.json', persistAuthorization: false, validatorUrl: null },
+}));
 
 // ---------------------------------------------------------------------------
 // Helper – uniform JSON response
