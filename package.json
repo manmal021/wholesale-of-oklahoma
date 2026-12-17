@@ -25,9 +25,11 @@
     "db:import-json": "npm run db:backup-json && tsx scripts/import_json_to_postgres.ts",
     "db:import-legacy-documents": "tsx scripts/import_legacy_documents.ts"
   },
+  "dependencies": {
+    "tsx": "^4.21.0"
+  },
   "devDependencies": {
     "cross-env": "^10.1.0",
-    "tsx": "^4.21.0",
     "typescript": "~5.8.2"
   }
 }

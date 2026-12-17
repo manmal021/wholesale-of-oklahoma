@@ -13,6 +13,12 @@ The root `package.json` manages the frontend, backend, and shared workspaces. Ru
 
 For AWS deployment, build the frontend from the repository root with `npm run build` and publish `frontend/dist` through Amplify. Deploy the Express app from the repository root using the root workspace dependencies; its entry point is `backend/src/app.ts`. Configure the RDS PostgreSQL connection and other secrets as backend environment variables, not in the frontend.
 
+### Elastic Beanstalk backend
+
+Use the Node.js platform and deploy a source bundle with the repository root `package.json`, lockfile, workspace manifests, backend, and shared code. Elastic Beanstalk uses `npm start`, which runs the Express app and listens on its `PORT` environment variable. Install workspace production dependencies; `tsx` is required at runtime. The API health endpoint is `/api/health`.
+
+The application still requires staging-specific secrets, private RDS connectivity and migrations, S3 permissions, HTTPS on the instance, and frontend-to-API routing before it is ready to deploy. A green Beanstalk sample application does not verify these integrations.
+
 ## Persistence
 
 PostgreSQL is the runtime source of truth for applications, customers, users, orders, inventory overrides, settings, security tokens, document metadata, and audit logs. Business records are held in typed relational columns and child tables; runtime writes update only changed records and never rewrite the whole database. The server requires `DATABASE_URL`; it will not silently fall back to JSON files.
