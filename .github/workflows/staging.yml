@@ -55,8 +55,8 @@ jobs:
       EB_APPLICATION: wholesale-api
       EB_ENVIRONMENT: wholesale-api-staging
       DEPLOY_BUCKET: ${{ vars.STAGING_DEPLOY_BUCKET }}
-      MIGRATION_USERNAME_PARAMETER: ${{ vars.STAGING_MIGRATION_USERNAME_PARAMETER }}
-      MIGRATION_PASSWORD_PARAMETER: ${{ vars.STAGING_MIGRATION_PASSWORD_PARAMETER }}
+      MIGRATION_USERNAME_PARAMETER: /wholesale/staging/db/migration-username
+      MIGRATION_PASSWORD_PARAMETER: /wholesale/staging/db/migration-password
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -87,11 +87,6 @@ jobs:
             echo "::error::Set STAGING_DEPLOY_BUCKET to the Elastic Beanstalk source bundle bucket."
             exit 1
           fi
-          if [ -z "$MIGRATION_USERNAME_PARAMETER" ] || [ -z "$MIGRATION_PASSWORD_PARAMETER" ]; then
-            echo "::error::Set STAGING_MIGRATION_USERNAME_PARAMETER and STAGING_MIGRATION_PASSWORD_PARAMETER."
-            exit 1
-          fi
-
           version="github-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           migration_key="deployments/backend/${version}.zip"
           aws s3 cp "$RUNNER_TEMP/staging/backend.zip" "s3://${DEPLOY_BUCKET}/${migration_key}" --only-show-errors
