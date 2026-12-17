@@ -1,0 +1,8 @@
+[Unit]
+Description=Obtain and install the staging HTTPS certificate
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /var/app/current/.platform/https/ensure-certificate.sh

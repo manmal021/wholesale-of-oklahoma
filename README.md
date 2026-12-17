@@ -17,7 +17,22 @@ For AWS deployment, build the frontend from the repository root with `npm run bu
 
 Use the Node.js platform and deploy a source bundle with the repository root `package.json`, lockfile, workspace manifests, backend, and shared code. Elastic Beanstalk uses `npm start`, which runs the Express app and listens on its `PORT` environment variable. Install workspace production dependencies; `tsx` is required at runtime. The API health endpoint is `/api/health`.
 
-The application still requires staging-specific secrets, private RDS connectivity and migrations, S3 permissions, HTTPS on the instance, and frontend-to-API routing before it is ready to deploy. A green Beanstalk sample application does not verify these integrations.
+The application still requires staging-specific secrets, private RDS connectivity and migrations, S3 permissions, and frontend-to-API routing before it is ready to deploy. A green Beanstalk sample application does not verify these integrations.
+
+#### Single-instance staging HTTPS
+
+The `.platform/` hooks provide opt-in nginx and Let's Encrypt configuration for `staging-api.wholesaleofoklahoma.com` on the Node.js Amazon Linux 2023 platform. They do not configure HTTPS for production or load-balanced environments. Include the hidden `.platform/` directory in the root of the Beanstalk source bundle.
+
+Before deploying, configure these **plain text environment properties** in the staging Beanstalk environment:
+
+- `WOO_STAGING_HTTPS_ENABLED=true`
+- `WOO_HTTPS_EMAIL`: an email address for the Let's Encrypt account. Setting the flag authorizes automated certificate requests and accepts the [Let's Encrypt subscriber agreement](https://letsencrypt.org/repository/). Do not commit the email or any private keys.
+
+The instance needs outbound access to install Certbot and contact Let's Encrypt. Its security group must allow inbound ports 80 and 443, and public DNS for the staging hostname must resolve only to this environment. The DNS CAA policy must allow Let's Encrypt.
+
+The hooks restore nginx configuration on application and configuration deployments, enable Certbot's renewal timer, and reload nginx after renewal. On a replacement instance, certificate setup checks that the public HTTP challenge reaches that instance before requesting a certificate; it retries every 15 minutes if DNS has not switched or issuance fails. Requests to other HTTP paths redirect to HTTPS rather than reaching the application in plaintext. HTTPS can be unavailable until DNS propagates and issuance succeeds; single-instance replacement is not zero-downtime. Repeated replacements can also hit Let's Encrypt rate limits.
+
+After deployment, check the Beanstalk deployment logs and verify `https://staging-api.wholesaleofoklahoma.com/` and the HTTP-to-HTTPS redirect. On the instance, `systemctl status woo-staging-https.timer certbot-renew.timer` and `journalctl -u woo-staging-https.service -n 100 --no-pager` help diagnose issuance; `sudo certbot renew --dry-run --run-deploy-hooks` tests renewal. Verify again after a configuration deployment and a planned instance replacement before relying on this setup. A failed deployment can leave the setup timer stopped; resolve the deployment failure and redeploy.
 
 ## Persistence
 
