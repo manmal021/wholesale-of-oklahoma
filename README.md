@@ -27,6 +27,21 @@ Use the **Authorize** button for an admin key or session token when needed. A lo
 
 The OpenAPI definitions are maintained in `backend/src/routes/openapi.ts`; update them when routes change. The route coverage test checks for missing or stale paths and authentication middleware.
 
+#### Staging CI/CD
+
+The GitHub Actions staging workflow runs `npm ci`, type checking, tests, and the frontend build on pushes and pull requests. After a successful push to `develop`, it runs the SQL migrations on the existing Beanstalk instance through Systems Manager, deploys the committed backend source bundle to `wholesale-api-staging`, waits for the selected version and API health, and then uploads the built frontend to the `staging` branch of Amplify app `dc1khedep2wtw`. Deployments are serialized; a queued run that is no longer the latest `develop` commit fails rather than deploying an older version. Production is not configured by this workflow.
+
+Before enabling it, a repository administrator must:
+
+1. Configure an AWS OIDC role trusted only by `repo:manmal021/wholesale-of-oklahoma:ref:refs/heads/develop` with audience `sts.amazonaws.com`. Give it access only to the staging Beanstalk application and environment, its source-bundle S3 prefix, and the staging Amplify branch and jobs. Do not grant the role database credentials. Protect `develop` and review workflow changes: code merged to that branch can assume this role.
+2. Set repository Actions variables `STAGING_DEPLOY_ROLE_ARN`, `STAGING_DEPLOY_BUCKET` (the existing Beanstalk source-bundle bucket), `STAGING_MIGRATION_USERNAME_PARAMETER`, and `STAGING_MIGRATION_PASSWORD_PARAMETER`. The bucket must be in `us-east-2`, and Beanstalk must be able to read `deployments/backend/*`. The deploy role needs write access to that prefix, EC2 instance discovery, Systems Manager send-command permissions, and Beanstalk/Amplify deployment permissions. Version bundles remain in S3; configure an appropriate lifecycle policy separately.
+3. Configure and verify Amplify's API reverse proxy and SPA rewrites before using the frontend. The frontend uses same-origin `/api` requests. Verify sessions, cookies, uploads, and routing end to end; a successful Amplify deployment alone does not establish these integrations.
+4. Merge the staging-ready commits and this workflow into `develop`. No deployment happens from `feature-cart`, and a workflow does not exist on `develop` until merged. The first deployment requires the role and variables above to be set.
+
+Create a dedicated PostgreSQL migration login, such as `woo_migration`, with only the privileges needed to create/alter tables and write `woo_schema_migrations`. Store its username and password as separate SecureStrings in Parameter Store, for example `/wholesale/staging/db/migration/username` and `/wholesale/staging/db/migration/password`. Grant `wholesale-staging-ec2-role` only `ssm:GetParameter` on those two parameters. Do not grant that role or the Beanstalk application login master or schema-owner access.
+
+When `develop` is updated, the workflow downloads the same committed source bundle to the staging instance, reads the migration username/password from Parameter Store, and runs `npm ci --omit=dev --ignore-scripts` plus `npm run db:migrate`. The migration runner runs each new SQL file once and records its filename in `woo_schema_migrations`; it does not edit or rerun already-applied migrations. A failed migration stops the backend and frontend deployments. Back up RDS before data-changing migrations and add new numbered SQL migration files rather than editing applied files.
+
 #### Single-instance staging HTTPS
 
 The `.platform/` hooks provide opt-in nginx and Let's Encrypt configuration for `staging-api.wholesaleofoklahoma.com` on the Node.js Amazon Linux 2023 platform. They do not configure HTTPS for production or load-balanced environments. Include the hidden `.platform/` directory in the root of the Beanstalk source bundle.

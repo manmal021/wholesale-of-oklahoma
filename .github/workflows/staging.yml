@@ -1,0 +1,216 @@
+name: CI and staging deployment
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Package staging artifacts
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        run: |
+          git archive --format=zip --output="$RUNNER_TEMP/backend.zip" HEAD \
+            .platform backend certs data frontend/package.json shared scripts package.json package-lock.json
+          (cd frontend/dist && zip -qr "$RUNNER_TEMP/frontend.zip" .)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        with:
+          name: staging-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/backend.zip
+            ${{ runner.temp }}/frontend.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    concurrency:
+      group: staging-deployment
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: us-east-2
+      AWS_DEFAULT_REGION: us-east-2
+      AMPLIFY_APP_ID: dc1khedep2wtw
+      AMPLIFY_BRANCH: staging
+      EB_APPLICATION: wholesale-api
+      EB_ENVIRONMENT: wholesale-api-staging
+      DEPLOY_BUCKET: ${{ vars.STAGING_DEPLOY_BUCKET }}
+      MIGRATION_USERNAME_PARAMETER: ${{ vars.STAGING_MIGRATION_USERNAME_PARAMETER }}
+      MIGRATION_PASSWORD_PARAMETER: ${{ vars.STAGING_MIGRATION_PASSWORD_PARAMETER }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Verify the latest develop commit
+        run: |
+          set -euo pipefail
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq .object.sha)"
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "::error::This run is no longer the latest develop commit. Deploy the latest run instead."
+            exit 1
+          fi
+          if [ -z "$(git ls-files 'backend/migrations/*.sql')" ]; then
+            echo "::error::No migration files found."
+            exit 1
+          fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: staging-${{ github.sha }}
+          path: ${{ runner.temp }}/staging
+      - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        with:
+          role-to-assume: ${{ vars.STAGING_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+      - name: Run database migrations on the staging instance
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_BUCKET" ]; then
+            echo "::error::Set STAGING_DEPLOY_BUCKET to the Elastic Beanstalk source bundle bucket."
+            exit 1
+          fi
+          if [ -z "$MIGRATION_USERNAME_PARAMETER" ] || [ -z "$MIGRATION_PASSWORD_PARAMETER" ]; then
+            echo "::error::Set STAGING_MIGRATION_USERNAME_PARAMETER and STAGING_MIGRATION_PASSWORD_PARAMETER."
+            exit 1
+          fi
+
+          version="github-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          migration_key="deployments/backend/${version}.zip"
+          aws s3 cp "$RUNNER_TEMP/staging/backend.zip" "s3://${DEPLOY_BUCKET}/${migration_key}" --only-show-errors
+
+          mapfile -t instance_ids < <(aws ec2 describe-instances \
+            --filters "Name=tag:elasticbeanstalk:environment-name,Values=$EB_ENVIRONMENT" \
+              "Name=instance-state-name,Values=running" \
+            --query 'Reservations[].Instances[].InstanceId' --output text |
+            tr '\t' '\n' | sed '/^$/d')
+          if [ "${#instance_ids[@]}" -ne 1 ]; then
+            echo "::error::Expected one running staging instance, found ${#instance_ids[@]}."
+            exit 1
+          fi
+          instance_id="${instance_ids[0]}"
+
+          script=$(cat <<'SCRIPT'
+          set -euo pipefail
+          export AWS_REGION=us-east-2
+          migration_dir="$(mktemp -d)"
+          trap 'rm -rf "$migration_dir"' EXIT
+          cd "$migration_dir"
+          aws s3 cp "s3://${DEPLOY_BUCKET}/${MIGRATION_BUNDLE_KEY}" migrations.zip --region us-east-2 --only-show-errors
+          python3 -m zipfile -e migrations.zip .
+          export WOO_MIGRATION_HOST="$(/opt/elasticbeanstalk/bin/get-config environment -k WOO_RDS_HOST)"
+          export WOO_MIGRATION_DATABASE="$(/opt/elasticbeanstalk/bin/get-config environment -k WOO_RDS_DATABASE)"
+          export WOO_MIGRATION_PORT="5432"
+          export WOO_MIGRATION_USERNAME="$(aws ssm get-parameter --name "${MIGRATION_USERNAME_PARAMETER}" --with-decryption --region us-east-2 --query 'Parameter.Value' --output text)"
+          export WOO_MIGRATION_PASSWORD="$(aws ssm get-parameter --name "${MIGRATION_PASSWORD_PARAMETER}" --with-decryption --region us-east-2 --query 'Parameter.Value' --output text)"
+          export WOO_MIGRATION_CA_FILE="$migration_dir/certs/global-bundle.pem"
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          npm run db:migrate
+          SCRIPT
+          )
+          script="$(
+            echo "$script" |
+              sed "s|\${DEPLOY_BUCKET}|${DEPLOY_BUCKET}|g;
+                   s|\${MIGRATION_BUNDLE_KEY}|${migration_key}|g;
+                   s|\${MIGRATION_USERNAME_PARAMETER}|${MIGRATION_USERNAME_PARAMETER}|g;
+                   s|\${MIGRATION_PASSWORD_PARAMETER}|${MIGRATION_PASSWORD_PARAMETER}|g"
+          )"
+
+          jq -n \
+            --arg instance "$instance_id" \
+            --arg comment "Run database migrations for GitHub commit ${GITHUB_SHA}" \
+            --arg command "$script" \
+            '{InstanceIds:[$instance],DocumentName:"AWS-RunShellScript",Comment:$comment,Parameters:{commands:[$command]},TimeoutSeconds:3600}' \
+            > "$RUNNER_TEMP/migration-command.json"
+          command_id="$(aws ssm send-command --cli-input-json "file://$RUNNER_TEMP/migration-command.json" \
+            --region us-east-2 --query 'Command.CommandId' --output text)"
+          for attempt in {1..90}; do
+            status="$(aws ssm get-command-invocation --command-id "$command_id" \
+              --instance-id "$instance_id" --region us-east-2 \
+              --query 'Status' --output text 2>/dev/null || true)"
+            case "$status" in
+              Success) exit 0 ;;
+              Failed|Cancelled|TimedOut)
+                aws ssm get-command-invocation --command-id "$command_id" \
+                  --instance-id "$instance_id" --region us-east-2 \
+                  --query '[StatusDetails,StandardErrorContent,StandardOutputContent]' --output text
+                exit 1 ;;
+              Pending|InProgress|Delayed|"" ) sleep 10 ;;
+              *) echo "::error::Unexpected SSM command status: $status"; exit 1 ;;
+            esac
+          done
+          echo "::error::Migration command timed out."
+          exit 1
+      - name: Deploy backend to Elastic Beanstalk
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_BUCKET" ]; then
+            echo "::error::Set STAGING_DEPLOY_BUCKET to the Elastic Beanstalk source bundle bucket."
+            exit 1
+          fi
+          version="github-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          key="deployments/backend/${version}.zip"
+          aws s3 cp "$RUNNER_TEMP/staging/backend.zip" "s3://${DEPLOY_BUCKET}/${key}" --only-show-errors
+          aws elasticbeanstalk create-application-version \
+            --application-name "$EB_APPLICATION" --version-label "$version" \
+            --source-bundle "S3Bucket=${DEPLOY_BUCKET},S3Key=${key}" --no-cli-pager >/dev/null
+          aws elasticbeanstalk update-environment --environment-name "$EB_ENVIRONMENT" \
+            --version-label "$version" --no-cli-pager >/dev/null
+          aws elasticbeanstalk wait environment-updated --environment-names "$EB_ENVIRONMENT"
+          actual="$(aws elasticbeanstalk describe-environments --environment-names "$EB_ENVIRONMENT" \
+            --query 'Environments[0].VersionLabel' --output text)"
+          if [ "$actual" != "$version" ]; then
+            echo "::error::Beanstalk did not activate the requested version."
+            exit 1
+          fi
+          for attempt in {1..30}; do
+            health="$(aws elasticbeanstalk describe-environments --environment-names "$EB_ENVIRONMENT" \
+              --query 'Environments[0].Health' --output text)"
+            if [ "$health" = Green ] && curl --fail --silent --show-error --max-time 10 \
+              https://staging-api.wholesaleofoklahoma.com/api/health >/dev/null; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Beanstalk did not become healthy within the verification period."
+          exit 1
+      - name: Deploy frontend to Amplify
+        run: |
+          set -euo pipefail
+          deployment="$(aws amplify create-deployment --app-id "$AMPLIFY_APP_ID" --branch-name "$AMPLIFY_BRANCH")"
+          job_id="$(jq -er '.jobId' <<<"$deployment")"
+          upload_url="$(jq -er '.zipUploadUrl' <<<"$deployment")"
+          echo "::add-mask::$upload_url"
+          curl --fail --silent --show-error --max-time 300 --request PUT \
+            --upload-file "$RUNNER_TEMP/staging/frontend.zip" "$upload_url"
+          aws amplify start-deployment --app-id "$AMPLIFY_APP_ID" --branch-name "$AMPLIFY_BRANCH" \
+            --job-id "$job_id" --no-cli-pager >/dev/null
+          for attempt in {1..90}; do
+            status="$(aws amplify get-job --app-id "$AMPLIFY_APP_ID" --branch-name "$AMPLIFY_BRANCH" \
+              --job-id "$job_id" --query 'job.summary.status' --output text)"
+            case "$status" in
+              SUCCEED) exit 0 ;;
+              FAILED|CANCELLED) echo "::error::Amplify deployment $job_id ended with $status."; exit 1 ;;
+              CREATED|PENDING|PROVISIONING|RUNNING|CANCELLING) sleep 10 ;;
+              *) echo "::error::Unexpected Amplify job status: $status"; exit 1 ;;
+            esac
+          done
+          echo "::error::Amplify deployment timed out."
+          exit 1
